@@ -31,7 +31,8 @@ jobs:
           - os: ubuntu-latest
             target: aarch64-linux-android
             asset: jsonr-android-arm64
-          - os: macos-latest
+          # An Intel runner: GitHub is often short of arm64 ones, and a release needs every build.
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             asset: jsonr-macos-x64
           - os: macos-latest
