@@ -85,6 +85,10 @@ OS="$(uname -s)"
 case "$OS" in
   Linux*)
     OS_TYPE="linux"
+    # Termux runs on Linux too, but only loads binaries built for Android
+    if [ "$(uname -o 2> /dev/null)" = Android ]; then
+      OS_TYPE="android"
+    fi
     ;;
   Darwin*)
     OS_TYPE="macos"
@@ -111,6 +115,12 @@ case "$ARCH" in
     exit 1
     ;;
 esac
+
+if [ "${OS_TYPE}-${ARCH_TYPE}" = android-x64 ]; then
+  echo -e "${RED}Error: Unsupported architecture on Android: $ARCH${NC}"
+  echo "Supported: arm64"
+  exit 1
+fi
 
 # Check the install directory before downloading anything
 mkdir -p "${INSTALL_DIR}" 2> /dev/null || install_failed

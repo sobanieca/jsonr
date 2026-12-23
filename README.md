@@ -215,7 +215,7 @@ capabilities and command-line options.
 
 ## Installation
 
-`jsonr` is a single binary for Linux and macOS (x64 and arm64). No runtime is
+`jsonr` is a single binary for Linux and macOS (x64 and arm64) and Android (arm64, in Termux). No runtime is
 needed.
 
 ### Option 1: Quick Install Script (Recommended)
@@ -250,7 +250,7 @@ sudo mv jsonr /usr/local/bin/
 ```
 
 Available binaries: `jsonr-linux-x64`, `jsonr-linux-arm64`, `jsonr-macos-x64`,
-`jsonr-macos-arm64`
+`jsonr-macos-arm64`, `jsonr-android-arm64`
 
 ### Migrating from the Deno version (4.x)
 

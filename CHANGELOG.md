@@ -1,3 +1,8 @@
+# 5.2.1
+
+- A binary for Android on arm64, so jsonr runs in Termux. The install script and `jsonr update` pick
+  it. The arm64 Linux binary did not start there (`Could not find a PHDR: broken executable?`)
+
 # 5.2.0
 
 - `jsonr skill --init` replaces existing skill files and marks them with a

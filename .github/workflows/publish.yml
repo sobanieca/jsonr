@@ -28,6 +28,9 @@ jobs:
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             asset: jsonr-linux-arm64
+          - os: ubuntu-latest
+            target: aarch64-linux-android
+            asset: jsonr-android-arm64
           - os: macos-latest
             target: x86_64-apple-darwin
             asset: jsonr-macos-x64
@@ -40,30 +43,47 @@ jobs:
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }} && rustup default stable
       - name: Install musl tools
-        if: runner.os == 'Linux'
+        if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Set up the Android build
+        if: contains(matrix.target, 'android')
+        run: |
+          ndk="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          {
+            echo "CC_aarch64_linux_android=$ndk/aarch64-linux-android24-clang"
+            echo "AR_aarch64_linux_android=$ndk/llvm-ar"
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$ndk/aarch64-linux-android24-clang"
+          } >> "$GITHUB_ENV"
+          # rquickjs ships no bindings for Android, and the ones for arm64 Linux are the same.
+          cargo fetch --locked
+          for bindings in ~/.cargo/registry/src/*/rquickjs-sys-*/src/bindings; do
+            cp "$bindings/aarch64-unknown-linux-musl.rs" "$bindings/aarch64-linux-android.rs"
+          done
       - name: Build
         env:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CC_aarch64_unknown_linux_musl: musl-gcc
-          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: |
-          # Rust links x86_64 musl binaries as static-pie, but aarch64 ones at a fixed address
-          # (ET_EXEC). Termux runs programs through Android's linker64, which only loads
-          # position-independent executables ("unexpected e_type: 2"), so link the aarch64
-          # binary as static-pie: musl-gcc adds musl's self-relocating rcrt1.o, and Rust's
-          # self-contained folder still provides libunwind.a and libc.a.
-          if [ "${{ matrix.target }}" = aarch64-unknown-linux-musl ]; then
-            self_contained="$(rustc --print sysroot)/lib/rustlib/${{ matrix.target }}/lib/self-contained"
-            export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C link-self-contained=no -L native=${self_contained} -C link-arg=-static-pie"
-          fi
           cargo build --release --locked --target ${{ matrix.target }}
           cp target/${{ matrix.target }}/release/jsonr ${{ matrix.asset }}
-          if [ "${{ runner.os }}" = Linux ]; then
-            file ${{ matrix.asset }}
-            file ${{ matrix.asset }} | grep -q 'static-pie linked' || { echo "${{ matrix.asset }} is not static-pie"; exit 1; }
+          if [ "${{ matrix.target }}" != aarch64-linux-android ]; then
             ./${{ matrix.asset }} --version
           fi
+      # Termux on Android starts programs through Android's linker64, which refuses binaries
+      # that other loaders accept. This runs the binary with the linker of Android 16.
+      - name: Run with Android's linker
+        if: contains(matrix.target, 'android')
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-user
+          runtime=https://android.googlesource.com/platform/prebuilts/runtime/+/224a13857d4487d49ebd0456f990bd18735f3dae/mainline/runtime/apex/com.android.runtime-arm64.apex
+          curl -fsSL --retry 5 "$runtime?format=TEXT" | base64 -d > "$RUNNER_TEMP/runtime.apex"
+          echo "83bf0dce249728dae48149b80d28b48115c54adad95a352120d58a6ac669d1fc  $RUNNER_TEMP/runtime.apex" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/runtime.apex" apex_payload.img -d "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/android"
+          /sbin/debugfs -R "rdump / $RUNNER_TEMP/android" "$RUNNER_TEMP/apex_payload.img"
+          version="$(qemu-aarch64 -E LD_LIBRARY_PATH="$RUNNER_TEMP/android/lib64/bionic" "$RUNNER_TEMP/android/bin/linker64" "$PWD/${{ matrix.asset }}" --version)"
+          echo "$version"
+          echo "$version" | grep -qF "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.asset }}
@@ -97,5 +117,6 @@ jobs:
           files: |
             dist/jsonr-linux-x64
             dist/jsonr-linux-arm64
+            dist/jsonr-android-arm64
             dist/jsonr-macos-x64
             dist/jsonr-macos-arm64
