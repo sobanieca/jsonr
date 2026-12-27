@@ -1,6 +1,6 @@
 [package]
 name = "jsonr"
-version = "5.2.1"
+version = "5.2.2"
 edition = "2024"
 description = "CLI tool for interacting with JSON HTTP APIs and writing simple smoke tests"
 license = "MIT"
@@ -8,8 +8,8 @@ repository = "https://github.com/sobanieca/jsonr"
 publish = false
 
 [dependencies]
-rquickjs = { version = "0.14.0", features = ["loader"] }
-ureq = { version = "3.4.2", default-features = false, features = ["rustls"] }
+rquickjs = { version = "0.15", features = ["loader"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 
 [workspace]
 members = ["xtask"]

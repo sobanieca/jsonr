@@ -1,3 +1,10 @@
+# 5.2.2
+
+- `https` requests offer post-quantum key exchange (X25519MLKEM768): TLS uses
+  `aws-lc-rs` instead of `ring`
+- Security fixes of the JavaScript engine (`jsonr run`), `rustls` and the root
+  certificates
+
 # 5.2.1
 
 - A binary for Android on arm64, so jsonr runs in Termux. The install script and `jsonr update` pick
